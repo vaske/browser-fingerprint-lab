@@ -28,7 +28,8 @@ import {
 } from "lucide-react";
 import {
   FingerprintLab,
-  collectorNames,
+  SDK_VERSION,
+  defaultCollectorNames as collectorNames,
   compare,
   canonicalize,
   digest,
@@ -586,7 +587,7 @@ function App() {
                       </div>
                       <div>
                         <dt>SDK version</dt>
-                        <dd>0.1.0</dd>
+                        <dd>{current?.result.sdkVersion ?? SDK_VERSION}</dd>
                       </div>
                       <div>
                         <dt>Collected at</dt>

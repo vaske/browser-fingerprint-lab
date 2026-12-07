@@ -4,11 +4,11 @@ Run from the repository root, with Node 24 and pnpm 10 installed.
 
 ## Release state
 
-Version **0.1.0 is already published**: https://www.npmjs.com/package/@vaske/fingerprint-lab/v/0.1.0. Do not run publish on the current version again. The next prepared release is **0.1.1**, including the citation fix; it has not yet been published.
+Version **0.1.0 is already published**: https://www.npmjs.com/package/@vaske/fingerprint-lab/v/0.1.0. Do not run publish on the current version again. The next prepared release is **0.2.0**, including SDK presets, cancellation, optional collectors and cross-engine validation; it has not yet been published.
 
 Install the citation validator with `python3 -m pip install cffconvert==2.0.0` (prefer a virtual environment). Keep `CITATION.cff` version aligned with the SDK.
 
-Before subsequent releases, update `packages/sdk/package.json` and `SDK_VERSION` in `packages/sdk/src/index.ts` to the same new version. Use a patch for compatible fixes, a minor for compatible additions, and document any breaking changes explicitly. While the SDK is pre-1.0, use a new minor version for intentional breaking API changes. Record the final change in CHANGELOG.md and validate from a clean checkout. The SDK build rejects mismatched package and runtime versions.
+Before subsequent releases, update `packages/sdk/package.json` and `SDK_VERSION` in `packages/sdk/src/version.ts` to the same new version. Use a patch for compatible fixes, a minor for compatible additions, and document any breaking changes explicitly. While the SDK is pre-1.0, use a new minor version for intentional breaking API changes. Record the final change in CHANGELOG.md and validate from a clean checkout. The SDK build rejects mismatched package and runtime versions.
 
 ## Validate and inspect
 
@@ -18,13 +18,13 @@ cffconvert --validate
 pnpm check
 pnpm test:sdk
 pnpm build:sdk
-pnpm exec playwright install chromium
-pnpm test:package
+pnpm exec playwright install chromium firefox webkit
+pnpm test:package:all
 cd packages/sdk
 npm pack --dry-run
 ```
 
-The package check installs the actual tarball in an isolated temporary project and checks ESM, CommonJS, TypeScript declarations and browser collection. Package files should contain only dist, README, LICENSE and package.json; never research observations or dashboard assets.
+The package check installs the actual tarball in an isolated temporary project and checks ESM, CommonJS, TypeScript declarations and browser collection across Chromium, Firefox and WebKit. Package files should contain only dist, README, LICENSE and package.json; never research observations or dashboard assets.
 
 ## Authenticate and publish
 

@@ -19,7 +19,19 @@
 - [ ] Push the repository and verify GitHub CI
 - [ ] Choose a new SDK version after the next implemented milestone; do not republish 0.1.0
 
-## Infrastructure · next milestone
+## SDK v0.2 · prepared, not published
+
+- [x] Cancellation and cooperative timeout cleanup for custom collectors
+- [x] Minimal, standard and extended presets; eight default collectors retained
+- [x] Opt-in audio, typography and runtime collectors
+- [x] Deterministic JSON validation, snapshots and bounded canonicalization
+- [x] SSR-safe collection and installed-package Chromium/Firefox/WebKit checks
+- [x] Native ESM, CJS and TypeScript consumer validation; compressed package budget
+- [ ] Complete actual Safari/iOS and browser private-mode compatibility matrix
+- [ ] Collect multi-device, restart and multi-day stability evidence
+- [ ] Publish the reviewed 0.2.0 release after CI passes
+
+## Infrastructure · after SDK milestone
 
 - [ ] Go API with schema validation, limits, auth, logging and OpenAPI
   - Acceptance: opt-in ingestion and experiment endpoints; unauthorized requests rejected; oversized and malformed payloads rejected; no raw IP or fingerprint values in logs.
@@ -31,7 +43,7 @@
 
 ## Extended research
 
-- [ ] Audio, typography and runtime collectors
+- [x] Audio, typography and runtime collectors (explicit opt-in)
 - [ ] Multiple independent browser/OS environments
 - [ ] Browser/computer restart and multi-day protocols
 - [ ] Controlled manual versus automation ground truth and classifier evaluation

@@ -6,7 +6,7 @@ Use Node 24 and pnpm 10.28.2. Clone the repository and install the locked depend
 git clone https://github.com/vaske/browser-fingerprint-lab.git
 cd browser-fingerprint-lab
 pnpm install --frozen-lockfile
-pnpm exec playwright install chromium
+pnpm exec playwright install chromium firefox webkit
 ```
 
 Install `cffconvert==2.0.0` in a Python virtual environment to validate citation metadata.
@@ -18,7 +18,7 @@ cffconvert --validate
 pnpm check
 pnpm test
 pnpm build
-pnpm test:package
+pnpm test:package:all
 pnpm test:browser
 python3 -m unittest discover -s research/analysis -p 'test_*.py'
 ```

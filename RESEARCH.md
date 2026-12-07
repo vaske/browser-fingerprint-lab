@@ -23,3 +23,9 @@ Group repeated observations by environment. Compare chronologically adjacent obs
 Entropy is empirical Shannon entropy over status/value pairs. Pair collision rate is the fraction of unordered observation pairs with identical status/value. Both are conditional on this dataset and dependent repetitions. Stratify by collector configuration before comparing joint entropy. Do not treat repeated samples as independent devices or infer population uniqueness.
 
 No controlled study has yet been published. The initial target of multiple browsers, operating systems and independent environments is a recruitment goal, not existing evidence. Publish configuration, analysis code, aggregate outputs, limitations and negative findings. Only release datasets with explicit informed consent and a disclosure assessment.
+
+## v0.2 optional collectors
+
+Record whether audio, fonts and runtime were enabled. Audio uses a fixed 4096-frame, mono 44.1 kHz offline graph (`triangle-compressor-v1`); no playback or microphone is used. Typography compares ten candidate families against three generic fallback widths; differences are observations, not validated installed-font ground truth. Skip page-defined font families, whether loaded or not. Runtime samples are deliberately variable and must not inflate an identity signature or be described as stable hardware evidence.
+
+The generic-font canvas recipe is `text-arc-v2`; hashes from the original Arial recipe are not comparable. Compare observations only within the same SDK version and rendering method. Package compatibility tests cover bundled Chromium/Firefox/WebKit, not an independent-device study or actual browser private-mode coverage.

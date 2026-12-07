@@ -1,6 +1,6 @@
 # @vaske/fingerprint-lab
 
-A dependency-free, local-first browser signal SDK for reliability research. Collect explicitly, inspect values and availability, compare observations. No requests, cookies, storage, automatic collection or persistent identifiers.
+A dependency-free browser signal SDK for reliability research. Collection starts only when you call it. No transport, cookies, persistent storage, automatic collection, or persistent identifiers.
 
 ## Install
 
@@ -8,16 +8,20 @@ A dependency-free, local-first browser signal SDK for reliability research. Coll
 npm install @vaske/fingerprint-lab
 ```
 
-## Collect
+This checkout prepares **0.2.0**. Install from npm after that version is published to use the new features below; see CHANGELOG.md for migration details. ESM, CommonJS and format-specific TypeScript declarations are included.
+
+## Collect explicitly
 
 ```ts
-import { FingerprintLab, compare, digest, signature } from '@vaske/fingerprint-lab';
+import {
+  FingerprintLab,
+  compare,
+  digest,
+  signature,
+} from "@vaske/fingerprint-lab";
 
-// Call after a deliberate user action. Import and construction collect nothing.
-const lab = new FingerprintLab({
-  collectors: ['browser', 'display', 'hardware', 'environment', 'canvas', 'webgl'],
-  timeoutMs: 2000,
-});
+const lab = new FingerprintLab({ preset: "standard", timeoutMs: 2000 });
+// Call in response to a deliberate user action.
 const first = await lab.collect();
 const second = await lab.collect();
 console.log(first.signals);
@@ -25,58 +29,121 @@ console.log(compare(first, second));
 const observationHash = await digest(signature(first));
 ```
 
-ES modules, CommonJS (`require('@vaske/fingerprint-lab')`) and TypeScript declarations are included. Browser collectors require a browser DOM. Import is safe in server/SSR code; call collection in the browser. Canvas hashing and `digest` require Web Crypto in a secure context (HTTPS or localhost). No React or backend is needed. Use a bundler for npm imports or serve `dist/index.js` as a native ES module.
+Use a bundler for npm imports, or serve `dist/index.js` and its relative modules as native ES modules. CommonJS is available through `require('@vaske/fingerprint-lab')`. Importing and constructing a lab is safe in SSR. Calling browser collectors without `window` and `document` returns unsupported observations; custom collectors can still run. Web Crypto hashing requires HTTPS or localhost.
 
-## Collectors
+## Configuration and presets
 
-The default configuration includes all eight:
+| Preset                       | Collectors                                        |
+| ---------------------------- | ------------------------------------------------- |
+| `minimal`                    | browser, display, hardware, environment           |
+| `standard` (default)         | minimal + canvas, webgl, capabilities, automation |
+| `extended` (explicit opt-in) | standard + audio, fonts, runtime                  |
 
-| Name | Observations |
-| --- | --- |
-| `browser` | User agent, languages, platform, cookie capability |
-| `display` | Screen dimensions, available dimensions, depth, pixel ratio |
-| `hardware` | Logical cores, optional memory, touch points |
-| `environment` | Locale and time zone |
-| `canvas` | SHA-256 of a fixed 2D drawing |
-| `webgl` | Renderer, vendor, version and texture limit |
-| `capabilities` | Presence of browser APIs |
-| `automation` | `navigator.webdriver`, an indicator rather than a classifier |
+An explicit `collectors` array overrides the preset. `collectors: []` collects nothing.
 
-Use `collectors: []` for no collectors. Each result includes `name`, `category`, `value`, `status` (`success`, `unsupported`, `error`), `durationMs`, and an optional error description. Results include schema version `1`, SDK version, collection timestamp and total duration. Optional missing attributes use null; unavailable whole APIs are unsupported. Other failures are errors and do not stop subsequent collectors.
+```ts
+const lab = new FingerprintLab({
+  collectors: ["browser", "canvas", "audio"],
+  timeoutMs: 5000,
+});
+```
+
+The eight standard collectors remain the default. `collectorNames` lists all eleven available names; `defaultCollectorNames` lists the eight defaults. `presets` exposes frozen configurations.
+
+| Collector      | Observations / limitations                                                                             |
+| -------------- | ------------------------------------------------------------------------------------------------------ |
+| `browser`      | User agent, languages, platform, cookie capability; may be reduced or overridden                       |
+| `display`      | Screen dimensions, available dimensions, depth, pixel ratio; changes with scaling/monitors             |
+| `hardware`     | Logical cores, optional memory, touch points; coarse or masked                                         |
+| `environment`  | Locale and time zone; configurable rather than identity                                                |
+| `canvas`       | Hash of a fixed generic-font drawing (`text-arc-v2`); rendering/privacy noise may change it            |
+| `webgl`        | Renderer, vendor, version, texture limit; extensions may be masked or unavailable                      |
+| `capabilities` | API presence, not proof of functional support                                                          |
+| `automation`   | `navigator.webdriver`, an indicator rather than a classifier                                           |
+| `audio`        | Hash of a 4096-frame offline triangle/compressor render; no playback, microphone or permissions        |
+| `fonts`        | Widths for ten candidate families against generic fallbacks; not a definitive installed-font inventory |
+| `runtime`      | Seven bounded integer-loop timing samples; intentionally variable performance data, not identity       |
+
+Font measurement skips all page-defined web font families and never calls `FontFaceSet.load`. Null widths mean measurement was skipped. A width matching a fallback cannot prove that a font is absent. Audio rendering may be blocked or normalized by privacy controls. Runtime samples depend on scheduling, JIT, load and timer precision: leave this collector out of stable signatures.
+
+## Result contract
+
+```ts
+interface FingerprintResult {
+  schemaVersion: "1";
+  sdkVersion: string;
+  collectedAt: string; // UTC ISO timestamp
+  durationMs: number;
+  signals: SignalResult[];
+}
+interface SignalResult<T = unknown> {
+  name: string;
+  category: string;
+  value: T | null;
+  status: "success" | "unsupported" | "error";
+  durationMs: number;
+  error?: string;
+}
+```
+
+Every configured collector appears once, in configuration order. Missing optional attributes use null. An unavailable whole API is unsupported. Collector exceptions, invalid values and timeouts are errors; remaining collectors proceed. Timings include validation and orchestration overhead. Errors and unavailable observations must not be interpreted as bot evidence.
+
+## Cancellation and cleanup
+
+```ts
+import { CollectionAbortedError } from "@vaske/fingerprint-lab";
+const controller = new AbortController();
+const pending = lab.collect({ signal: controller.signal });
+controller.abort();
+try {
+  await pending;
+} catch (error) {
+  if (error instanceof CollectionAbortedError) {
+    // Collection was cancelled; no partial observation is returned.
+  } else {
+    throw error;
+  }
+}
+```
+
+Cancellation rejects the whole call with `CollectionAbortedError` (`name: 'AbortError'`) and stops starting further collectors. A timeout records a per-signal error and proceeds. Both abort the active custom collector's context signal. Listener/timer cleanup is handled by the SDK. Timers cannot interrupt synchronous work, and JavaScript cannot forcibly cancel an arbitrary promise; custom collectors must cooperate with the signal. Concurrent calls have independent cancellation and results.
 
 ## Custom collectors
 
 ```ts
-import { FingerprintLab, UnsupportedSignalError, type SignalCollector } from '@vaske/fingerprint-lab';
+import {
+  FingerprintLab,
+  UnsupportedSignalError,
+  type SignalCollector,
+} from "@vaske/fingerprint-lab";
 
 const custom: SignalCollector = {
-  name: 'example',
-  category: 'Research',
-  async collect() {
-    if (!('someAPI' in navigator)) {
-      throw new UnsupportedSignalError('Example API unavailable');
+  name: "example",
+  category: "Research",
+  async collect({ signal }) {
+    if (signal.aborted) throw signal.reason;
+    if (!("someAPI" in navigator)) {
+      throw new UnsupportedSignalError("Example API unavailable");
     }
+    // Use signal to stop your async work and release resources on abort.
     return { available: true };
   },
 };
 const result = await new FingerprintLab({ collectors: [custom] }).collect();
 ```
 
-Return finite JSON data: null, booleans, strings, finite numbers, arrays and plain objects. Undefined, NaN, Infinity, BigInt, cycles, class instances and accessors are rejected as collector errors. Results snapshot values so later mutation cannot change an observation. Collector names must be unique and nonempty.
+Existing zero-argument collectors still work. Names/categories must be nonempty and names unique. Results snapshot values to prevent later mutation. Return finite JSON data: null, booleans, strings, finite numbers, dense arrays and plain objects. Undefined, NaN, Infinity, BigInt, cycles, symbols, class instances, accessors and named array properties are rejected. Canonicalization is bounded to 100 nested levels and 100,000 visited values; inputs beyond these limits become collector errors.
 
-`timeoutMs` bounds each asynchronous collector (default 2000 ms). Timeout is reported as an error and remaining collectors proceed. Timers cannot interrupt synchronous work, and a timed-out collector's underlying task is not cancelled; custom collectors must clean up their own resources.
+## Comparison and hashing
 
-## Comparison and validation
+- `compare(a, b)` returns `unchanged`, `changed` or `missing` per name. It compares status and value, excluding timing and timestamps.
+- `signature(result)` produces canonical signal data sorted by name. It excludes SDK/schema versions: ensure matching versions and configurations before interpreting equality.
+- `canonicalize(value)` uses locale-independent UTF-16 key ordering and preserves array order. It rejects nonportable values.
+- `digest(value)` hashes canonical JSON with SHA-256. Strings include their JSON quotes; this is not a raw-byte hashing function.
+- `isFingerprint(value)` checks schema shape, finite JSON values and valid UTC timestamps; it returns false rather than throwing for invalid inputs.
 
-- `compare(a, b)` returns `unchanged`, `changed` or `missing` for each collector. Status and value are compared; timing and timestamps are excluded.
-- `signature(result)` returns canonical signal data sorted by collector name. Compare matching schemas, SDK versions and configurations in studies.
-- `canonicalize(value)` returns deterministic JSON with locale-independent UTF-16 key ordering. Array order is significant. It rejects non-JSON data.
-- `digest(value)` returns the SHA-256 of canonical JSON. A string is encoded as a JSON string, not raw UTF-8 text.
-- `isFingerprint(value)` safely checks an imported observation's shape and JSON values.
-- `collectorNames` and `SDK_VERSION` are exported alongside TypeScript interfaces.
+## Browser validation and limits
 
-## Interpretation and privacy
+The installed npm tarball is exercised against Playwright Chromium, Firefox and WebKit: defaults, extended collectors, blocked canvas APIs, missing secure-context hashing, cancellation, ESM/CJS and TypeScript consumer resolution. These are bundled test engines, not certification of every branded browser/version, actual Safari, iOS or private-mode configuration. Longitudinal/restart stability and population uniqueness remain research questions.
 
-Browser privacy settings can mask, alter or block values. Unsupported signals and exposed automation indicators do not prove bot activity. Repeated observations from one environment do not establish population uniqueness. A matching hash is not proof of identity, and hashing is not anonymization. Handle exports as potentially identifying data and obtain explicit informed consent before transmitting anything. This library provides no transport or production bot classifier.
-
-Version 0.1 is an initial research release. Cross-restart and longitudinal stability require controlled studies; they are not guaranteed by the SDK. MIT licensed.
+Hashes are not anonymous identifiers, and matches are not proof of identity. Obtain informed consent before sharing observations. This SDK does not implement uploads, cross-site tracking, behavioral collection or a production bot classifier. MIT licensed.

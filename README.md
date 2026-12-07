@@ -2,7 +2,7 @@
 
 A local-first, open-source research workspace for measuring browser signal reliability. Standalone TypeScript SDK, React inspector, controlled Playwright experiments, and Python analysis. MIT licensed.
 
-**Implemented v0.1 scope:** eight independent collectors, explicit collection, raw signal inspection, per-collector timings/status, comparison, repeated experiments, local JSON import/export, empirical entropy and latency, an experiment CLI with manifests, and descriptive Python analysis. No server, database, uploads, persistent browser storage, or published population claims.
+**Current checkout prepares SDK v0.2.0 (not yet published):** eleven available collectors with eight defaults, cancellation and cooperative cleanup, presets, cross-engine package validation. The research workspace provides explicit collection, raw signal inspection, per-collector timings/status, comparison, repeated experiments, local JSON import/export, empirical entropy and latency, an experiment CLI with manifests, and descriptive Python analysis. No server, database, uploads, persistent browser storage, or published population claims.
 
 ## Install the SDK
 
@@ -13,14 +13,14 @@ npm install @vaske/fingerprint-lab
 ```
 
 ```ts
-import { FingerprintLab } from '@vaske/fingerprint-lab';
+import { FingerprintLab } from "@vaske/fingerprint-lab";
 
 // Call after a deliberate user action in a browser.
 const result = await new FingerprintLab().collect();
 console.log(result.signals);
 ```
 
-The SDK works independently of the dashboard. See the [SDK reference](packages/sdk/README.md) for configuration, custom collectors, comparison and privacy limitations. Repository changes after the initial release will ship in a new version; published versions are immutable.
+The SDK works independently of the dashboard. The new 0.2.0 features described in this checkout require publishing that version; the npm install command follows the registry’s current latest release. See the [SDK reference](packages/sdk/README.md) for configuration, custom collectors, comparison and privacy limitations. Repository changes after the initial release will ship in a new version; published versions are immutable.
 
 ## Run locally
 
@@ -51,7 +51,7 @@ pnpm test:browser
 python3 -m unittest discover -s research/analysis -p 'test_*.py'
 ```
 
-The tests cover collector failure isolation and timeouts, JSON safety, canonicalization, comparison/status semantics, import validation, opt-in collection, no mutation requests during collection, experiment execution, exports, and known entropy/stability distributions. The package check installs the actual tarball and validates ESM, CommonJS, both TypeScript consumers and Chromium collection. Browser UI tests use temporary port 5189. Browser results depend on the actual browser and privacy settings; there is no fixed expected fingerprint hash.
+The tests cover collector failure isolation and timeouts, JSON safety, canonicalization, comparison/status semantics, import validation, opt-in collection, no mutation requests during collection, experiment execution, exports, and known entropy/stability distributions. The package check installs the actual tarball and validates ESM, CommonJS, both TypeScript consumers and Chromium collection; `pnpm test:package:all` extends this to Firefox and WebKit. Browser UI tests use temporary port 5189. Browser results depend on the actual browser and privacy settings; there is no fixed expected fingerprint hash.
 
 ## Run a controlled experiment
 
@@ -69,9 +69,16 @@ A manifest accompanies the dataset. See [experiment instructions](research/exper
 The SDK has no React dependency and performs no network or storage operations. `pnpm build` creates `packages/sdk/dist` with ES modules, CommonJS and TypeScript declarations. Version 0.1.0 is published on npm.
 
 ```ts
-import { FingerprintLab } from '@vaske/fingerprint-lab';
+import { FingerprintLab } from "@vaske/fingerprint-lab";
 const result = await new FingerprintLab({
-  collectors: ['browser', 'display', 'hardware', 'environment', 'canvas', 'webgl'],
+  collectors: [
+    "browser",
+    "display",
+    "hardware",
+    "environment",
+    "canvas",
+    "webgl",
+  ],
 }).collect();
 ```
 

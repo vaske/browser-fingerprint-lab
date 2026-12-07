@@ -12,7 +12,8 @@
     "experiment": "tsx research/experiments/collect.ts",
     "build:sdk": "pnpm --filter @vaske/fingerprint-lab build",
     "test:sdk": "pnpm --filter @vaske/fingerprint-lab test",
-    "test:package": "node scripts/test-sdk-package.mjs"
+    "test:package": "node scripts/test-sdk-package.mjs",
+    "test:package:all": "node scripts/test-sdk-package.mjs --all-browsers"
   },
   "devDependencies": {
     "@playwright/test": "^1.58.0",

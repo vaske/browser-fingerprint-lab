@@ -1,6 +1,6 @@
 import { spawnSync } from "node:child_process";
 import { createRequire } from "node:module";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile, rm } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 const require = createRequire(import.meta.url);
 const root = fileURLToPath(new URL("../", import.meta.url));
@@ -8,11 +8,15 @@ const manifest = JSON.parse(
   await readFile(new URL("../package.json", import.meta.url), "utf8"),
 );
 const source = await readFile(
-  new URL("../src/index.ts", import.meta.url),
+  new URL("../src/version.ts", import.meta.url),
   "utf8",
 );
 if (!source.includes(`SDK_VERSION = "${manifest.version}"`))
   throw new Error("SDK_VERSION and package version differ");
+await rm(new URL("../dist/", import.meta.url), {
+  recursive: true,
+  force: true,
+});
 for (const args of [
   [],
   [

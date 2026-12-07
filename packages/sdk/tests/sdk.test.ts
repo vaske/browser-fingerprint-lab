@@ -166,3 +166,284 @@ test("validates configuration and rejects inherited collector names", () => {
       }),
   );
 });
+
+test("supports pre-abort, in-flight cancellation, and reuse after cancellation", async () => {
+  const { CollectionAbortedError } = await import("../src/index.ts");
+  let calls = 0,
+    cleaned = 0;
+  const lab = new FingerprintLab({
+    collectors: [
+      {
+        name: "waiting",
+        category: "Test",
+        collect({ signal }) {
+          calls++;
+          return new Promise((resolve) => {
+            const timer = setTimeout(() => resolve(true), 1000);
+            signal.addEventListener(
+              "abort",
+              () => {
+                clearTimeout(timer);
+                cleaned++;
+              },
+              { once: true },
+            );
+          });
+        },
+      },
+    ],
+  });
+  const pre = new AbortController();
+  pre.abort();
+  await assert.rejects(
+    lab.collect({ signal: pre.signal }),
+    CollectionAbortedError,
+  );
+  assert.equal(calls, 0);
+  const controller = new AbortController();
+  const task = lab.collect({ signal: controller.signal });
+  await new Promise((resolve) => setTimeout(resolve, 5));
+  controller.abort();
+  await assert.rejects(task, CollectionAbortedError);
+  assert.equal(calls, 1);
+  assert.equal(cleaned, 1);
+});
+test("timeouts notify custom collectors to clean up and retain timeout outcome", async () => {
+  let cleaned = false;
+  const lab = new FingerprintLab({
+    timeoutMs: 10,
+    collectors: [
+      {
+        name: "waiting",
+        category: "Test",
+        collect({ signal }) {
+          return new Promise((_, reject) => {
+            signal.addEventListener(
+              "abort",
+              () => {
+                cleaned = true;
+                reject(new Error("custom cleanup error"));
+              },
+              { once: true },
+            );
+          });
+        },
+      },
+      { name: "next", category: "Test", collect: () => 42 },
+    ],
+  });
+  const result = await lab.collect();
+  assert.equal(cleaned, true);
+  assert.match(result.signals[0].error!, /timed out/);
+  assert.equal(result.signals[1].value, 42);
+});
+test("cancellation listeners are removed on success and failures", async () => {
+  const controller = new AbortController();
+  let added = 0,
+    removed = 0;
+  const signal = controller.signal;
+  const add = signal.addEventListener.bind(signal),
+    remove = signal.removeEventListener.bind(signal);
+  signal.addEventListener = (
+    ...args: Parameters<typeof signal.addEventListener>
+  ) => {
+    added++;
+    return add(...args);
+  };
+  signal.removeEventListener = (
+    ...args: Parameters<typeof signal.removeEventListener>
+  ) => {
+    removed++;
+    return remove(...args);
+  };
+  await new FingerprintLab({
+    collectors: [
+      { name: "ok", category: "Test", collect: () => true },
+      {
+        name: "bad",
+        category: "Test",
+        collect() {
+          throw 42;
+        },
+      },
+    ],
+  }).collect({ signal });
+  assert.equal(added, 2);
+  assert.equal(removed, added);
+});
+test("independent concurrent runs do not share cancellation or observations", async () => {
+  let calls = 0;
+  const lab = new FingerprintLab({
+    collectors: [
+      {
+        name: "counter",
+        category: "Test",
+        async collect() {
+          const value = ++calls;
+          await new Promise((r) => setTimeout(r, 15));
+          return value;
+        },
+      },
+    ],
+  });
+  const controller = new AbortController();
+  const cancelled = lab.collect({ signal: controller.signal }),
+    healthy = lab.collect();
+  const rejection = assert.rejects(cancelled, { name: "AbortError" });
+  await new Promise((r) => setTimeout(r, 2));
+  controller.abort();
+  await rejection;
+  assert.equal((await healthy).signals[0].value, 2);
+  assert.equal((await lab.collect()).signals[0].value, 3);
+});
+test("SSR collection is safe and marks browser collectors unsupported", async () => {
+  const { defaultCollectorNames, collectorNames, presets } =
+    await import("../src/index.ts");
+  const standard = await new FingerprintLab().collect();
+  assert.equal(standard.signals.length, 8);
+  assert.ok(standard.signals.every((s) => s.status === "unsupported"));
+  assert.equal(defaultCollectorNames.length, 8);
+  assert.equal(collectorNames.length, 11);
+  assert.equal(
+    (await new FingerprintLab({ preset: "minimal" }).collect()).signals.length,
+    4,
+  );
+  assert.equal(
+    (await new FingerprintLab({ preset: "extended" }).collect()).signals.length,
+    11,
+  );
+  assert.equal(
+    (await new FingerprintLab({ preset: "extended", collectors: [] }).collect())
+      .signals.length,
+    0,
+  );
+  assert.ok(Object.isFrozen(presets.standard));
+  assert.throws(() => new FingerprintLab({ preset: "toString" as never }));
+  assert.throws(() => new FingerprintLab({ collectors: "browser" as never }));
+});
+test("rejects named array properties without executing overridden methods", () => {
+  let called = false;
+  const array = [1, 2];
+  Object.defineProperty(array, "map", {
+    value: () => {
+      called = true;
+      return [];
+    },
+    enumerable: true,
+  });
+  assert.throws(() => canonicalize(array));
+  assert.equal(called, false);
+  const deep: unknown[] = [],
+    root = deep;
+  let last = deep;
+  for (let i = 0; i < 110; i++) {
+    const child: unknown[] = [];
+    last.push(child);
+    last = child;
+  }
+  assert.throws(() => canonicalize(root), /nesting/);
+  const value = Object.create(null);
+  value["__proto__"] = { a: 1 };
+  assert.equal(canonicalize(value), '{"__proto__":{"a":1}}');
+});
+test("malformed error values cannot crash collection", async () => {
+  const unreadable = {
+    toString() {
+      throw new Error("bad coercion");
+    },
+  };
+  const result = await new FingerprintLab({
+    collectors: [
+      {
+        name: "bad",
+        category: "Test",
+        collect() {
+          throw unreadable;
+        },
+      },
+      { name: "ok", category: "Test", collect: () => true },
+    ],
+  }).collect();
+  assert.equal(
+    result.signals[0].error,
+    "Collector failed with an unreadable error",
+  );
+  assert.equal(result.signals[1].value, true);
+});
+test("validation rejects ambiguous or normalized invalid dates", () => {
+  assert.equal(isFingerprint({ ...fixture([]), collectedAt: "1" }), false);
+  assert.equal(
+    isFingerprint({ ...fixture([]), collectedAt: "2026-02-31T00:00:00Z" }),
+    false,
+  );
+  assert.equal(
+    isFingerprint({ ...fixture([]), collectedAt: "2026-01-01T00:00:00.000Z" }),
+    true,
+  );
+});
+
+test("timed-out offline audio disconnects nodes even if rendering never settles", async () => {
+  const names = ["window", "document", "OfflineAudioContext"];
+  const descriptors = names.map((name) =>
+    Object.getOwnPropertyDescriptor(globalThis, name),
+  );
+  let disconnected = 0,
+    stopped = 0;
+  const oscillator = {
+    type: "",
+    frequency: { value: 0 },
+    connect() {},
+    start() {},
+    stop() {
+      stopped++;
+    },
+    disconnect() {
+      disconnected++;
+    },
+  };
+  const compressor = {
+    threshold: { value: 0 },
+    knee: { value: 0 },
+    ratio: { value: 0 },
+    attack: { value: 0 },
+    release: { value: 0 },
+    connect() {},
+    disconnect() {
+      disconnected++;
+    },
+  };
+  class StalledAudio {
+    destination = {};
+    createOscillator() {
+      return oscillator;
+    }
+    createDynamicsCompressor() {
+      return compressor;
+    }
+    startRendering() {
+      return new Promise(() => {});
+    }
+  }
+  try {
+    for (const [name, value] of Object.entries({
+      window: {},
+      document: {},
+      OfflineAudioContext: StalledAudio,
+    }))
+      Object.defineProperty(globalThis, name, { value, configurable: true });
+    const result = await new FingerprintLab({
+      collectors: ["audio"],
+      timeoutMs: 10,
+    }).collect();
+    assert.equal(result.signals[0].status, "error");
+    assert.match(result.signals[0].error!, /timed out/);
+    assert.equal(disconnected, 2);
+    assert.equal(stopped, 1);
+  } finally {
+    names.forEach((name, i) => {
+      const descriptor = descriptors[i];
+      if (descriptor) Object.defineProperty(globalThis, name, descriptor);
+      else Reflect.deleteProperty(globalThis, name);
+    });
+  }
+});
