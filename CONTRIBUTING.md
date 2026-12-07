@@ -9,9 +9,12 @@ pnpm install --frozen-lockfile
 pnpm exec playwright install chromium
 ```
 
+Install `cffconvert==2.0.0` in a Python virtual environment to validate citation metadata.
+
 Run validation before proposing changes:
 
 ```sh
+cffconvert --validate
 pnpm check
 pnpm test
 pnpm build

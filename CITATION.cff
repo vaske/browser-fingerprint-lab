@@ -1,7 +1,13 @@
-cff-version: 1.2.0
+cff-version: "1.2.0"
 message: "If you use this research software, cite the version and commit used."
-title: "Fingerprint Lab: Browser Signal Reliability Research"
 type: software
-version: 0.1.0
+title: "Fingerprint Lab: Browser Signal Reliability Research"
+authors:
+  - family-names: "Vasic"
+    given-names: "Milan"
+    website: "https://github.com/vaske"
+version: "0.1.1"
 license: MIT
+repository-code: "https://github.com/vaske/browser-fingerprint-lab"
+url: "https://www.npmjs.com/package/@vaske/fingerprint-lab"
 abstract: "A local-first toolkit for reproducible browser signal collection, comparison and descriptive analysis."

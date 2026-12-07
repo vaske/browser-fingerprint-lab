@@ -4,6 +4,11 @@ Changes to the SDK and research workspace are tracked separately from published 
 
 ## Unreleased
 
+## SDK 0.1.1 · pending publication
+
+- Fix CITATION.cff by adding required author metadata, repository links and the matching SDK version.
+- Validate CFF metadata in CI.
+
 - GitHub repository metadata, contributor setup and CI validation.
 - Release documentation records the published 0.1.0 and defers the next npm release until the next milestone.
 

@@ -4,14 +4,17 @@ Run from the repository root, with Node 24 and pnpm 10 installed.
 
 ## Release state
 
-Version **0.1.0 is already published**: https://www.npmjs.com/package/@vaske/fingerprint-lab/v/0.1.0. Do not run publish on the current version again. The next release is deferred until the next milestone is ready.
+Version **0.1.0 is already published**: https://www.npmjs.com/package/@vaske/fingerprint-lab/v/0.1.0. Do not run publish on the current version again. The next prepared release is **0.1.1**, including the citation fix; it has not yet been published.
 
-Before that release, update `packages/sdk/package.json` and `SDK_VERSION` in `packages/sdk/src/index.ts` to the same new version. Use a patch for compatible fixes, a minor for compatible additions, and document any breaking changes explicitly. While the SDK is pre-1.0, use a new minor version for intentional breaking API changes. Record the final change in CHANGELOG.md and validate from a clean checkout. The SDK build rejects mismatched package and runtime versions.
+Install the citation validator with `python3 -m pip install cffconvert==2.0.0` (prefer a virtual environment). Keep `CITATION.cff` version aligned with the SDK.
+
+Before subsequent releases, update `packages/sdk/package.json` and `SDK_VERSION` in `packages/sdk/src/index.ts` to the same new version. Use a patch for compatible fixes, a minor for compatible additions, and document any breaking changes explicitly. While the SDK is pre-1.0, use a new minor version for intentional breaking API changes. Record the final change in CHANGELOG.md and validate from a clean checkout. The SDK build rejects mismatched package and runtime versions.
 
 ## Validate and inspect
 
 ```sh
 pnpm install --frozen-lockfile
+cffconvert --validate
 pnpm check
 pnpm test:sdk
 pnpm build:sdk
