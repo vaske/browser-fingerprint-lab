@@ -29,3 +29,9 @@ No controlled study has yet been published. The initial target of multiple brows
 Record whether audio, fonts and runtime were enabled. Audio uses a fixed 4096-frame, mono 44.1 kHz offline graph (`triangle-compressor-v1`); no playback or microphone is used. Typography compares ten candidate families against three generic fallback widths; differences are observations, not validated installed-font ground truth. Skip page-defined font families, whether loaded or not. Runtime samples are deliberately variable and must not inflate an identity signature or be described as stable hardware evidence.
 
 The generic-font canvas recipe is `text-arc-v2`; hashes from the original Arial recipe are not comparable. Compare observations only within the same SDK version and rendering method. Package compatibility tests cover bundled Chromium/Firefox/WebKit, not an independent-device study or actual browser private-mode coverage.
+
+## v0.3 coverage protocol
+
+The [coverage audit](docs/sdk-coverage.md) maps each new collector to the roadmap. Record the exact preset or names and use matching SDK versions. Test per-field availability before interpreting entropy: absent GPC, unsupported WebGL 2 and policy-restricted client hints are not bot evidence. DNT is deprecated and neither false nor absence is consent. Origin storage and client-hint policy must be controlled across comparisons.
+
+Locale samples use 2020-01-02T15:04:05Z with UTC. Network, viewport and runtime values are contextual/variable and should be analyzed separately from configuration signatures. Exposed plugins may be static compatibility surfaces. Math/CSS/codec/graphics observations are correlated with engine and OS; do not add marginal entropies. Preserve available/blocked/unsupported/error distinctions for optional fields. Source/role/cost metadata is descriptive, not empirical evidence of stability.

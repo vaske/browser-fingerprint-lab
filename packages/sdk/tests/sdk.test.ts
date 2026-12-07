@@ -303,7 +303,7 @@ test("SSR collection is safe and marks browser collectors unsupported", async ()
   assert.equal(standard.signals.length, 8);
   assert.ok(standard.signals.every((s) => s.status === "unsupported"));
   assert.equal(defaultCollectorNames.length, 8);
-  assert.equal(collectorNames.length, 11);
+  assert.equal(collectorNames.length, 24);
   assert.equal(
     (await new FingerprintLab({ preset: "minimal" }).collect()).signals.length,
     4,

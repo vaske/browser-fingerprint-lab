@@ -8,7 +8,7 @@ A dependency-free browser signal SDK for reliability research. Collection starts
 npm install @vaske/fingerprint-lab
 ```
 
-This checkout prepares **0.2.0**. Install from npm after that version is published to use the new features below; see CHANGELOG.md for migration details. ESM, CommonJS and format-specific TypeScript declarations are included.
+This checkout prepares **0.3.0**. Install from npm after that version is published to use the new features below; see CHANGELOG.md for migration details. ESM, CommonJS and format-specific TypeScript declarations are included.
 
 ## Collect explicitly
 
@@ -33,11 +33,12 @@ Use a bundler for npm imports, or serve `dist/index.js` and its relative modules
 
 ## Configuration and presets
 
-| Preset                       | Collectors                                        |
-| ---------------------------- | ------------------------------------------------- |
-| `minimal`                    | browser, display, hardware, environment           |
-| `standard` (default)         | minimal + canvas, webgl, capabilities, automation |
-| `extended` (explicit opt-in) | standard + audio, fonts, runtime                  |
+| Preset                            | Collectors                                        |
+| --------------------------------- | ------------------------------------------------- |
+| `minimal`                         | browser, display, hardware, environment           |
+| `standard` (default)              | minimal + canvas, webgl, capabilities, automation |
+| `extended` (explicit opt-in)      | standard + audio, fonts, runtime                  |
+| `comprehensive` (explicit opt-in) | all 24 collectors                                 |
 
 An explicit `collectors` array overrides the preset. `collectors: []` collects nothing.
 
@@ -48,7 +49,7 @@ const lab = new FingerprintLab({
 });
 ```
 
-The eight standard collectors remain the default. `collectorNames` lists all eleven available names; `defaultCollectorNames` lists the eight defaults. `presets` exposes frozen configurations.
+The eight standard collectors remain the default. `collectorNames` lists all 24 available names; `defaultCollectorNames` lists the eight defaults. `presets` exposes frozen configurations.
 
 | Collector      | Observations / limitations                                                                             |
 | -------------- | ------------------------------------------------------------------------------------------------------ |
@@ -65,6 +66,52 @@ The eight standard collectors remain the default. `collectorNames` lists all ele
 | `runtime`      | Seven bounded integer-loop timing samples; intentionally variable performance data, not identity       |
 
 Font measurement skips all page-defined web font families and never calls `FontFaceSet.load`. Null widths mean measurement was skipped. A width matching a fallback cannot prove that a font is absent. Audio rendering may be blocked or normalized by privacy controls. Runtime samples depend on scheduling, JIT, load and timer precision: leave this collector out of stable signatures.
+
+## Comprehensive fingerprint observations
+
+```ts
+import {
+  FingerprintLab,
+  collectorMetadata,
+  signature,
+  digest,
+  compareDetailed,
+} from "@vaske/fingerprint-lab";
+const lab = new FingerprintLab({ preset: "comprehensive", timeoutMs: 5000 });
+const result = await lab.collect(); // all 24, each with its own availability/status/timing
+console.log(result.signals, collectorMetadata);
+
+// Choose your policy explicitly: volatile context is usually unhelpful in a repeatability signature.
+const selected = signature(result, {
+  exclude: ["runtime", "network", "viewport", "storage"],
+});
+const hash = await digest(selected);
+const next = await lab.collect();
+const report = compareDetailed(result, next);
+console.log(report.compatible, report.warnings, report.similarity);
+```
+
+Additional collectors beyond `extended`:
+
+| Name          | Observations                                                                          | Interpretation                                                       |
+| ------------- | ------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| `privacy`     | Exposed GPC/DNT preferences, per-field availability                                   | Not consent; DNT is deprecated                                       |
+| `preferences` | Color scheme, motion/contrast, forced/inverted colors, reduced data/transparency      | Changes with user settings                                           |
+| `input`       | Touch/pointer/hover capability queries                                                | Hybrid devices can expose multiple inputs                            |
+| `locale`      | Fixed UTC date/number samples, calendar, numbering system, collation and plural rules | No current-time or DST drift                                         |
+| `webgl2`      | Renderer, limits, shader precision, extensions, attributes                            | Can be masked/blocked; context released after reading                |
+| `media`       | 14 audio/video codec probes plus MediaSource/recorder support                         | No sources, playback, DRM or device access                           |
+| `storage`     | API/handle availability; nested available/blocked/unsupported/error states            | No keys read, writes, ID creation, database opens or quota estimates |
+| `clientHints` | Available UA brands/platform/model/architecture/version/form-factor hints             | Browser policy can restrict high-entropy values                      |
+| `css`         | Feature/selector support and display gamut                                            | Feature presence only                                                |
+| `math`        | 24 fixed floating-point function values                                               | Numerical implementation rather than speed                           |
+| `network`     | Exposed online/type/downlink/RTT/save-data                                            | Variable context; no requests or IP inspection                       |
+| `viewport`    | Window/visual dimensions, scale, orientation                                          | Page-dependent and variable                                          |
+| `plugins`     | Exposed plugin/MIME metadata                                                          | Often a fixed PDF-only compatibility list                            |
+
+`collectorMetadata[name]` exposes `category`, `scope` (`browser`, `origin`, `page`), `role` (`configuration`, `context`, `performance`) and `cost` (`low`, `rendering`, `timing`). These labels are not measured uniqueness or stability estimates. Client-hint high-entropy responses distinguish `available`, `restricted`, `blocked` and `unsupported`; returned keys are recorded. Missing hints remain null; the SDK never tries to bypass policy.
+
+Only enable what you need. More values can increase sensitivity, latency and noise without increasing independent distinguishing information. Inspect and obtain informed consent before sending observations elsewhere. The default signature still includes everything; filters are an explicit integration decision, and empty filtered signatures do not identify anything.
 
 ## Result contract
 
@@ -136,8 +183,9 @@ Existing zero-argument collectors still work. Names/categories must be nonempty 
 
 ## Comparison and hashing
 
+- `compareDetailed(a, b)` adds `compatible`, schema/SDK/collector-set warnings, counts and a union-based unchanged fraction (`null` for empty observations). It cannot validate custom collector recipes or establish identity.
 - `compare(a, b)` returns `unchanged`, `changed` or `missing` per name. It compares status and value, excluding timing and timestamps.
-- `signature(result)` produces canonical signal data sorted by name. It excludes SDK/schema versions: ensure matching versions and configurations before interpreting equality.
+- `signature(result, { include?, exclude? })` produces canonical signal data sorted by name. It excludes SDK/schema versions: ensure matching versions and configurations before interpreting equality.
 - `canonicalize(value)` uses locale-independent UTF-16 key ordering and preserves array order. It rejects nonportable values.
 - `digest(value)` hashes canonical JSON with SHA-256. Strings include their JSON quotes; this is not a raw-byte hashing function.
 - `isFingerprint(value)` checks schema shape, finite JSON values and valid UTC timestamps; it returns false rather than throwing for invalid inputs.
@@ -147,3 +195,21 @@ Existing zero-argument collectors still work. Names/categories must be nonempty 
 The installed npm tarball is exercised against Playwright Chromium, Firefox and WebKit: defaults, extended collectors, blocked canvas APIs, missing secure-context hashing, cancellation, ESM/CJS and TypeScript consumer resolution. These are bundled test engines, not certification of every branded browser/version, actual Safari, iOS or private-mode configuration. Longitudinal/restart stability and population uniqueness remain research questions.
 
 Hashes are not anonymous identifiers, and matches are not proof of identity. Obtain informed consent before sharing observations. This SDK does not implement uploads, cross-site tracking, behavioral collection or a production bot classifier. MIT licensed.
+
+## Storage and use without the dashboard
+
+Install the SDK on your own website. The dashboard and our future API are optional. `collect()` returns plain JSON data; it does not save it. Your integration selects the storage destination:
+
+```ts
+const observation = await new FingerprintLab({
+  preset: "comprehensive",
+}).collect();
+// Application code, only after the participant consents to submission:
+await fetch("/api/observations", {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify(observation),
+});
+```
+
+Your backend can persist it to PostgreSQL, object storage, a file or another database. For local experiments, download JSON or explicitly persist it in your app's own storage. Do not put database passwords or service secrets in browser code. No SDK storage/transport adapter is implemented in this release; the `storage` collector merely reports availability. The SDK remains useful with no backend and no account in our application.

@@ -7,7 +7,6 @@ import {
   ArrowUpRight,
   Check,
   ChevronRight,
-  CircleHelp,
   Cpu,
   Database,
   FlaskConical,
@@ -38,6 +37,14 @@ import {
   type FingerprintResult,
   type CollectorName,
 } from "../../../packages/sdk/src/index";
+import {
+  Sidebar,
+  WorkspaceHeader,
+  PageHeader,
+  SnapshotReadout,
+  type PageName,
+} from "./components/workspace";
+import "@fontsource-variable/inter";
 import "./styles.css";
 type Observation = {
   id: string;
@@ -54,13 +61,6 @@ type Experiment = {
   observationIds: string[];
   createdAt: string;
 };
-const pages = [
-  { name: "My fingerprint", icon: Fingerprint },
-  { name: "Comparison", icon: GitCompareArrows },
-  { name: "Experiments", icon: FlaskConical },
-  { name: "Analytics", icon: Activity },
-  { name: "Dataset explorer", icon: Database },
-];
 const icons: Record<string, typeof Cpu> = {
   browser: Globe,
   display: Monitor,
@@ -82,7 +82,7 @@ function download(name: string, value: unknown) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 function App() {
-  const [page, setPage] = useState("My fingerprint"),
+  const [page, setPage] = useState<PageName>("My fingerprint"),
     [observations, setObservations] = useState<Observation[]>([]),
     [current, setCurrent] = useState<Observation>(),
     [busy, setBusy] = useState(false),
@@ -215,7 +215,6 @@ function App() {
     b = observations.find((o) => o.id === right),
     diff = a && b ? compare(a.result, b.result) : [];
   const signals = current?.result.signals ?? [];
-  const successful = signals.filter((s) => s.status === "success").length;
   const valuesByName = new Map<string, Map<string, number>>();
   observations.forEach((o) =>
     o.result.signals.forEach((s) => {
@@ -233,117 +232,30 @@ function App() {
     .size;
   return (
     <div className="app">
-      <aside className="sidebar">
-        <a
-          className="brand"
-          href="#"
-          onClick={(e) => {
-            e.preventDefault();
-            setPage("My fingerprint");
-          }}
-        >
-          <span className="brand-icon">
-            <Fingerprint size={25} />
-          </span>
-          <span>
-            fingerprint<span className="brand-light">lab</span>
-            <small>OPEN RESEARCH PLATFORM</small>
-          </span>
-        </a>
-        <div className="workspace-label">
-          WORKSPACE <span>v0.1</span>
-        </div>
-        <nav>
-          {pages.map((p) => (
-            <button
-              key={p.name}
-              className={page === p.name ? "nav active" : "nav"}
-              onClick={() => setPage(p.name)}
-            >
-              <p.icon size={18} />
-              {p.name}
-              {page === p.name && <span className="nav-dot" />}
-            </button>
-          ))}
-        </nav>
-        <div className="sidebar-note">
-          <div className="note-symbol">
-            <FlaskConical size={19} />
-          </div>
-          <strong>Evidence over assumptions.</strong>
-          <p>A small lab for big questions about browser identity.</p>
-          <button
-            onClick={() => {
-              setPage("Experiments");
-              setModal(true);
-            }}
-          >
-            Start an experiment <ArrowUpRight size={14} />
-          </button>
-        </div>
-        <div className="sidebar-bottom">
-          <ShieldCheck size={17} />
-          <div>
-            Private by design<small>Your browser. Your data.</small>
-          </div>
-          <span className="green-dot" />
-        </div>
-      </aside>
+      <Sidebar
+        page={page}
+        onNavigate={setPage}
+        onExperiment={() => {
+          setPage("Experiments");
+          setModal(true);
+        }}
+      />
       <main>
-        <header className="topbar">
-          <span>
-            Workspace <ChevronRight size={13} /> <strong>{page}</strong>
-          </span>
-          <div>
-            <span className="local-badge">
-              <span className="green-dot" />
-              Local session
-            </span>
-            <button
-              className="icon-button"
-              aria-label="Privacy information"
-              onClick={() => {
-                setError(
-                  "Collection runs only when you start it. Observations live in memory, are never uploaded, and disappear on refresh. Export JSON to keep them. Fingerprint hashes are not anonymous identifiers.",
-                );
-              }}
-            >
-              <CircleHelp size={18} />
-            </button>
-            <span className="avatar">FL</span>
-          </div>
-        </header>
+        <WorkspaceHeader
+          page={page}
+          onPrivacy={() =>
+            setError(
+              "Collection runs only when you start it. Observations live in memory, are never uploaded, and disappear on refresh. Export JSON to keep them. Fingerprint hashes are not anonymous identifiers.",
+            )
+          }
+        />
         <div className="content">
-          <div className="page-heading">
-            <div>
-              <div className="eyebrow">BROWSER RESEARCH WORKSPACE</div>
-              <h1>
-                {page === "My fingerprint"
-                  ? "Meet your browser."
-                  : page === "Comparison"
-                    ? "Spot the difference."
-                    : page === "Experiments"
-                      ? "Put a hypothesis to the test."
-                      : page === "Analytics"
-                        ? "Let the signals speak."
-                        : "Explore your observations."}
-              </h1>
-              <p>
-                {page === "My fingerprint"
-                  ? "Explore the signals your browser shares. Understand what makes it distinct."
-                  : page === "Comparison"
-                    ? "Compare observations, signal by signal, across sessions and environments."
-                    : page === "Experiments"
-                      ? "Repeat collection under controlled conditions and inspect the evidence."
-                      : page === "Analytics"
-                        ? "Measured results from the observations in this session."
-                        : "Your local research dataset. Inspect, import, and export observations."}
-              </p>
-            </div>
-            <span className="research-tag">
-              <FlaskConical size={14} /> Research preview
-            </span>
-          </div>
+          <PageHeader
+            page={page}
+            onImport={() => file.current?.click()}
+            onExport={() => download("observations.json", observations)}
+            hasData={observations.length > 0}
+          />
           {error && (
             <div className="notice" role="status">
               <span>{error}</span>
@@ -392,22 +304,20 @@ function App() {
           {page === "My fingerprint" && (
             <>
               <section className="collect-card">
-                <div className="orb">
-                  <Fingerprint size={52} strokeWidth={1.2} />
-                </div>
                 <div className="collect-copy">
                   <span className="eyebrow">
-                    YOUR BROWSER, UNDER THE MICROSCOPE
+                    <span className="capture-dot" /> OBSERVATION CAPTURE
                   </span>
                   <h2>
                     {current
-                      ? "A closer look at your browser."
-                      : "Every browser has a story."}
+                      ? "Ready for another observation."
+                      : "Capture this browser."}
                   </h2>
                   <p>
-                    Collect a snapshot of your browser’s signals.
+                    Run the selected collectors. Inspect every signal.
                     <br />
-                    Nothing leaves your device. You’re in control.
+                    Your observations stay in this tab until you export or
+                    refresh.
                   </p>
                   <div className="collect-meta">
                     <span>
@@ -436,9 +346,23 @@ function App() {
                         : "Collect fingerprint"}
                     <ArrowRight size={16} />
                   </button>
-                  <small>Explicit action. Transparent results.</small>
+                  <small>
+                    {selected.length} collectors enabled <span>·</span> Local
+                    execution
+                  </small>
                 </div>
               </section>
+              <div className="capture-context">
+                <label htmlFor="environment-label">Environment label</label>
+                <input
+                  id="environment-label"
+                  value={environment}
+                  onChange={(e) => setEnvironment(e.target.value)}
+                  disabled={busy}
+                  spellCheck={false}
+                />
+                <span>Used to group your observations</span>
+              </div>
               <div className="two-columns">
                 <section className="panel signals">
                   <div className="panel-heading">
@@ -451,8 +375,8 @@ function App() {
                       </h2>
                       <p>
                         {current
-                          ? "A transparent view of your latest observation."
-                          : "Choose which signals to include in your snapshot."}
+                          ? "Latest observation. Select a row’s arrow to inspect its value."
+                          : "Select the collectors to include in your next observation."}
                       </p>
                     </div>
                     {current && (
@@ -529,6 +453,8 @@ function App() {
                               className="timing"
                               disabled={!s}
                               aria-label={`Inspect ${n}`}
+                              aria-expanded={expanded === n}
+                              aria-controls={`signal-${n}`}
                               onClick={() =>
                                 setExpanded(expanded === n ? null : n)
                               }
@@ -538,7 +464,7 @@ function App() {
                             </button>
                           </div>
                           {s && expanded === n && (
-                            <pre className="signal-detail">
+                            <pre id={`signal-${n}`} className="signal-detail">
                               {JSON.stringify(s.error ?? s.value, null, 2)}
                             </pre>
                           )}
@@ -556,26 +482,15 @@ function App() {
                     <div className="panel-heading">
                       <h2>Snapshot overview</h2>
                       <span className="tiny-tag">
-                        {current ? "LIVE" : "AWAITING COLLECTION"}
+                        {current ? "LATEST" : "NO OBSERVATION"}
                       </span>
                     </div>
-                    <div className="snapshot-visual">
-                      <div
-                        className={
-                          "fingerprint-ring " + (current ? "filled" : "")
-                        }
-                      >
-                        <Fingerprint size={66} strokeWidth={1} />
-                      </div>
-                      <span>
-                        {current ? "Collection complete" : "Ready when you are"}
-                      </span>
-                      <p>
-                        {current
-                          ? `${successful} of ${signals.length} signals available`
-                          : "Start a collection to inspect this browser."}
-                      </p>
-                    </div>
+                    <SnapshotReadout
+                      signals={signals}
+                      selectedCount={selected.length}
+                      hasObservation={!!current}
+                      busy={busy}
+                    />
                     <dl>
                       <div>
                         <dt>Collection time</dt>
@@ -611,7 +526,7 @@ function App() {
                   <section className="privacy-card">
                     <ShieldCheck size={22} />
                     <div>
-                      <h3>Research with respect.</h3>
+                      <h3>Your data stays with you.</h3>
                       <p>
                         Your fingerprint stays in this tab. Export only what you
                         choose to share.
@@ -623,7 +538,7 @@ function App() {
                           )
                         }
                       >
-                        Our privacy principles <ArrowUpRight size={13} />
+                        Collection & privacy <ArrowUpRight size={13} />
                       </button>
                     </div>
                   </section>
@@ -977,8 +892,8 @@ function App() {
           )}
           <footer>
             <span>
-              <span className="green-dot" /> Built for curiosity. Designed for
-              privacy.
+              <span className="green-dot" /> Local session{" "}
+              <span className="footer-divider">/</span> No automatic uploads
             </span>
             <span>
               Open-source research <span className="footer-divider">/</span>{" "}
@@ -991,13 +906,19 @@ function App() {
         <div className="modal-backdrop">
           <form
             className="modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="experiment-title"
+            onKeyDown={(e) => {
+              if (e.key === "Escape") setModal(false);
+            }}
             onSubmit={(e) => {
               e.preventDefault();
               void runExperiment();
             }}
           >
             <div className="panel-heading">
-              <h2>New experiment</h2>
+              <h2 id="experiment-title">New experiment</h2>
               <button
                 type="button"
                 className="icon-button"

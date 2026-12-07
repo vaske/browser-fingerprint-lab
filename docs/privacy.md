@@ -4,4 +4,4 @@ Collection is an explicit user action. The SDK and application do not upload obs
 
 Canvas, graphics, hardware and environment signals can distinguish configurations. Inspect raw values before sharing. Import and analysis happen locally. Do not commit raw observations to a public repository; the dataset directory is ignored. No covert behavioral measurements are implemented.
 
-The development server is bound to loopback by default. The interface uses system font fallbacks and makes no external font requests. Sharing datasets requires a separate informed-consent process and a review of disclosure and retention risks.
+The development server is bound to loopback by default. The interface self-hosts Inter with the application assets and makes no external font requests. Sharing datasets requires a separate informed-consent process and a review of disclosure and retention risks.

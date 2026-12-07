@@ -72,9 +72,23 @@ export function canonicalize(value: unknown): string {
   }
   return encode(value, 0);
 }
-export function signature(result: FingerprintResult): string {
+export interface SignatureOptions {
+  /** Select exact signal names, including custom collectors. Omit for all signals. */
+  include?: readonly string[];
+  /** Exclude variable/contextual signals from a comparison signature. */
+  exclude?: readonly string[];
+}
+export function signature(
+  result: FingerprintResult,
+  options: SignatureOptions = {},
+): string {
   return canonicalize(
     [...result.signals]
+      .filter(
+        (s) =>
+          (!options.include || options.include.includes(s.name)) &&
+          !options.exclude?.includes(s.name),
+      )
       .sort((a, b) => compareStrings(a.name, b.name))
       .map((s) => ({ name: s.name, status: s.status, value: s.value })),
   );

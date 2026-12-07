@@ -1,4 +1,4 @@
-# Technical specification · SDK v0.2
+# Technical specification · SDK v0.3
 
 Build an independent TypeScript SDK, local React inspector and reproducible research pipeline before implementing ingestion infrastructure.
 
@@ -31,3 +31,9 @@ The package is `@vaske/fingerprint-lab`, distributed as ESM and CommonJS with fo
 Standard defaults remain eight collectors. Minimal selects four passive browser/environment collectors; extended explicitly adds audio, fonts and runtime. Runtime is performance data and should be excluded from stability signatures. Audio is bounded offline rendering with no output device or permission requests. Font widths indicate distinguishability from fallbacks, not confirmed installation; page-defined web fonts are skipped. Canvas v2 uses a generic font to avoid host-page font downloads, so old and new hashes are not comparable.
 
 Canonicalization rejects extra array properties and caps nesting/visited nodes. UTC import dates must round-trip without calendar normalization. Browser collectors outside a window/document environment report unsupported. The schema remains version 1; consumers must additionally stratify by SDK version and collector configuration.
+
+## v0.3 broad coverage
+
+The comprehensive preset explicitly includes all 24 built-ins. Existing minimal/standard/extended sets stay at 4/8/11. Browser state remains separate from origin/page context in collectorMetadata. Privacy signals do not imply consent. Storage reports handle/API availability without reading keys or opening/writing databases. Media probing uses capability queries, never sources or device/permission requests. Client Hints retain low-entropy values when policy denies high-entropy data. Fixed UTC locale samples and deterministic math values avoid wall-clock drift; network/viewport/runtime are contextual or variable.
+
+Signature filters preserve existing default output and let callers choose included/excluded names. compareDetailed preserves raw comparisons while warning about incompatible schema, SDK or collector sets. Schema remains 1. No persistence or transmission is added; application integrations choose a destination independently of our dashboard/API.

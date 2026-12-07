@@ -1,6 +1,9 @@
 import { SDK_VERSION } from "./version.js";
 import { canonicalize } from "./normalization.js";
 import { standardCollectors } from "./collectors/standard.js";
+import { contextCollectors } from "./collectors/context.js";
+import { platformCollectors } from "./collectors/platform.js";
+import { graphicsCollectors } from "./collectors/graphics.js";
 import { extendedCollectors } from "./collectors/extended.js";
 import {
   presets,
@@ -17,6 +20,9 @@ import {
 const builtins: Record<CollectorName, SignalCollector> = {
   ...standardCollectors,
   ...extendedCollectors,
+  ...contextCollectors,
+  ...platformCollectors,
+  ...graphicsCollectors,
 };
 function isUnsupported(error: unknown): boolean {
   try {

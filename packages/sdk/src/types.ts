@@ -27,7 +27,8 @@ export interface FingerprintResult {
   collectedAt: string;
 }
 
-export type CollectionPreset = "minimal" | "standard" | "extended";
+export type CollectionPreset =
+  "minimal" | "standard" | "extended" | "comprehensive";
 export interface FingerprintLabOptions {
   collectors?: readonly (CollectorName | SignalCollector)[];
   preset?: CollectionPreset;
@@ -44,11 +45,27 @@ export const defaultCollectorNames = Object.freeze([
   "capabilities",
   "automation",
 ] as const);
-export const collectorNames = Object.freeze([
+export const extendedCollectorNames = Object.freeze([
   ...defaultCollectorNames,
   "audio",
   "fonts",
   "runtime",
+] as const);
+export const collectorNames = Object.freeze([
+  ...extendedCollectorNames,
+  "privacy",
+  "preferences",
+  "input",
+  "locale",
+  "media",
+  "webgl2",
+  "storage",
+  "clientHints",
+  "css",
+  "math",
+  "network",
+  "viewport",
+  "plugins",
 ] as const);
 export type CollectorName = (typeof collectorNames)[number];
 export const presets: Readonly<
@@ -61,7 +78,8 @@ export const presets: Readonly<
     "environment",
   ] as const),
   standard: defaultCollectorNames,
-  extended: collectorNames,
+  extended: extendedCollectorNames,
+  comprehensive: collectorNames,
 });
 export class UnsupportedSignalError extends Error {
   override name = "UnsupportedSignalError";

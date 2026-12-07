@@ -2,7 +2,7 @@
 
 A local-first, open-source research workspace for measuring browser signal reliability. Standalone TypeScript SDK, React inspector, controlled Playwright experiments, and Python analysis. MIT licensed.
 
-**Current checkout prepares SDK v0.2.0 (not yet published):** eleven available collectors with eight defaults, cancellation and cooperative cleanup, presets, cross-engine package validation. The research workspace provides explicit collection, raw signal inspection, per-collector timings/status, comparison, repeated experiments, local JSON import/export, empirical entropy and latency, an experiment CLI with manifests, and descriptive Python analysis. No server, database, uploads, persistent browser storage, or published population claims.
+**Current checkout prepares SDK v0.3.0 (not yet published):** 24 available collectors with eight defaults and an explicit comprehensive preset, cancellation and cooperative cleanup, presets, cross-engine package validation. The research workspace provides explicit collection, raw signal inspection, per-collector timings/status, comparison, repeated experiments, local JSON import/export, empirical entropy and latency, an experiment CLI with manifests, and descriptive Python analysis. No server, database, uploads, persistent browser storage, or published population claims.
 
 ## Install the SDK
 
@@ -20,7 +20,7 @@ const result = await new FingerprintLab().collect();
 console.log(result.signals);
 ```
 
-The SDK works independently of the dashboard. The new 0.2.0 features described in this checkout require publishing that version; the npm install command follows the registry’s current latest release. See the [SDK reference](packages/sdk/README.md) for configuration, custom collectors, comparison and privacy limitations. Repository changes after the initial release will ship in a new version; published versions are immutable.
+The SDK works independently of the dashboard. The new 0.3.0 features described in this checkout require publishing that version; the npm install command follows the registry’s current latest release. See the [SDK reference](packages/sdk/README.md) for configuration, custom collectors, comparison and privacy limitations. Repository changes after the initial release will ship in a new version; published versions are immutable.
 
 ## Run locally
 
@@ -92,6 +92,7 @@ Custom collectors implement `{ name, category, collect() }`. Every run produces 
 - [Milestones](ROADMAP.md)
 - [Privacy](docs/privacy.md)
 - [Signal reference](docs/signal-reference.md)
+- [SDK roadmap coverage audit](docs/sdk-coverage.md)
 - [npm release instructions](docs/npm-release.md)
 
 Go ingestion, PostgreSQL, consented uploads, approved datasets, audio/font/runtime collectors, classification, Docker deployment, and publication are future milestones. No scientific results are fabricated or bundled as real observations. Do not commit identifying raw datasets.

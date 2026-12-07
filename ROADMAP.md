@@ -16,7 +16,8 @@
 - [x] Publish `@vaske/fingerprint-lab@0.1.0` on npm
 - [x] Add ESM/CommonJS exports, TypeScript declarations and installed-tarball validation
 - [x] Prepare repository metadata and CI for GitHub
-- [ ] Push the repository and verify GitHub CI
+- [x] Push the repository to GitHub
+- [ ] Verify current GitHub CI before each release
 - [ ] Choose a new SDK version after the next implemented milestone; do not republish 0.1.0
 
 ## SDK v0.2 · prepared, not published
@@ -30,6 +31,20 @@
 - [ ] Complete actual Safari/iOS and browser private-mode compatibility matrix
 - [ ] Collect multi-device, restart and multi-day stability evidence
 - [ ] Publish the reviewed 0.2.0 release after CI passes
+
+## SDK v0.3 · coverage expansion (prepared, not published)
+
+See [coverage audit](docs/sdk-coverage.md) for the original roadmap/recent proposal cross-check and limitations.
+
+- [x] Preserve existing 4/8/11-collector presets; add explicit 24-collector comprehensive preset
+- [x] Privacy, preferences, input, locale, codecs, WebGL 2, storage availability and Client Hints
+- [x] CSS/math implementation observations, network/viewport context, exposed plugin metadata
+- [x] Per-collector scope/role/cost metadata; explicit signature include/exclude policies
+- [x] Comparison compatibility warnings for schema/SDK/collector-set mismatches
+- [x] Unit coverage for blocked storage, policy-restricted hints, codecs and GPU cleanup
+- [x] Installed-tarball checks for comprehensive collection in three engines
+- [ ] Validate actual Safari/iOS/private modes and independent-device stability/correlation
+- [ ] Review and publish 0.3.0 after GitHub CI passes
 
 ## Infrastructure · after SDK milestone
 

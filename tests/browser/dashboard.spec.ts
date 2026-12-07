@@ -13,8 +13,16 @@ test("collection is opt-in, stays local, and supports comparison and export", as
     path: "test-results/inspector-desktop.png",
     fullPage: true,
   });
+  await page
+    .getByLabel("Environment label", { exact: true })
+    .fill("Test profile");
   await page.getByRole("button", { name: "Collect fingerprint" }).click();
   await expect(page.getByText("Collection complete")).toBeVisible();
+  await expect(page.locator(".availability-bars > span")).toHaveCount(8);
+  await page.screenshot({
+    path: "test-results/inspector-collected.png",
+    fullPage: true,
+  });
   await page
     .getByRole("button", { name: "Inspect browser", exact: true })
     .click();
@@ -26,9 +34,17 @@ test("collection is opt-in, stays local, and supports comparison and export", as
   await expect(page.locator(".comparison-summary")).toContainText(
     "signals unchanged",
   );
+  await page.screenshot({
+    path: "test-results/comparison.png",
+    fullPage: true,
+  });
   await page
     .getByRole("button", { name: "Dataset explorer", exact: true })
     .click();
+  await expect(page.locator(".dataset-row").first()).toContainText(
+    "Test profile",
+  );
+  await page.screenshot({ path: "test-results/dataset.png", fullPage: true });
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Export all" }).click();
   expect((await download).suggestedFilename()).toBe("observations.json");
@@ -43,7 +59,14 @@ test("runs a labeled experiment and computes observed analytics", async ({
 }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Experiments", exact: true }).click();
-  await page.getByRole("button", { name: "New experiment" }).click();
+  await page
+    .getByRole("button", { name: "New experiment", exact: true })
+    .click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.screenshot({
+    path: "test-results/experiment-modal.png",
+    fullPage: true,
+  });
   await page.getByLabel("Collection runs (2–20)").fill("2");
   await page.getByRole("button", { name: "Run experiment" }).click();
   await expect(
@@ -51,6 +74,7 @@ test("runs a labeled experiment and computes observed analytics", async ({
   ).toBeVisible();
   await page.getByRole("button", { name: "Analytics", exact: true }).click();
   await expect(page.getByText("2 observations", { exact: true })).toBeVisible();
+  await page.screenshot({ path: "test-results/analytics.png", fullPage: true });
   await expect(
     page.getByText("Sample statistics, not population claims"),
   ).toBeVisible();
@@ -60,13 +84,11 @@ test("imports observations and rejects invalid input", async ({ page }) => {
   await page
     .getByRole("button", { name: "Dataset explorer", exact: true })
     .click();
-  await page
-    .locator("input[type=file]")
-    .setInputFiles({
-      name: "bad.json",
-      mimeType: "application/json",
-      buffer: Buffer.from('{"schemaVersion":"bad"}'),
-    });
+  await page.locator("input[type=file]").setInputFiles({
+    name: "bad.json",
+    mimeType: "application/json",
+    buffer: Buffer.from('{"schemaVersion":"bad"}'),
+  });
   await expect(page.getByRole("status")).toContainText("invalid schema");
   const valid = {
     schemaVersion: "1",
@@ -83,13 +105,11 @@ test("imports observations and rejects invalid input", async ({ page }) => {
       },
     ],
   };
-  await page
-    .locator("input[type=file]")
-    .setInputFiles({
-      name: "valid.json",
-      mimeType: "application/json",
-      buffer: Buffer.from(JSON.stringify(valid)),
-    });
+  await page.locator("input[type=file]").setInputFiles({
+    name: "valid.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(valid)),
+  });
   await expect(page.getByText("Imported 1", { exact: true })).toBeVisible();
 });
 
@@ -110,4 +130,31 @@ test("mobile layout keeps collection reachable without horizontal overflow", asy
     path: "test-results/inspector-mobile.png",
     fullPage: true,
   });
+});
+
+test("all workspace views fit desktop and mobile widths", async ({ page }) => {
+  for (const width of [390, 1440, 1728]) {
+    await page.setViewportSize({ width, height: 1000 });
+    await page.goto("/");
+    for (const name of [
+      "My fingerprint",
+      "Comparison",
+      "Experiments",
+      "Analytics",
+      "Dataset explorer",
+    ]) {
+      await page.getByRole("button", { name, exact: true }).click();
+      await expect(page.locator("h1")).toBeVisible();
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+        `${name} at ${width}px`,
+      ).toBeTruthy();
+      await page.screenshot({
+        path: `test-results/${name.toLowerCase().replaceAll(" ", "-")}-${width}.png`,
+        fullPage: true,
+      });
+    }
+  }
 });

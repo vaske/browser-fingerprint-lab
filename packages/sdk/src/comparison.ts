@@ -71,3 +71,56 @@ export function isFingerprint(value: unknown): value is FingerprintResult {
     return false;
   }
 }
+
+export interface ComparisonWarning {
+  code: "schema-mismatch" | "sdk-mismatch" | "collector-mismatch";
+  message: string;
+}
+export interface ComparisonReport {
+  compatible: boolean;
+  warnings: ComparisonWarning[];
+  signals: Comparison[];
+  unchanged: number;
+  changed: number;
+  missing: number;
+  /** Fraction unchanged across the union of signal names; null for two empty results. */
+  similarity: number | null;
+}
+/** Equality remains observable across versions, but interpretation requires matching configurations. */
+export function compareDetailed(
+  a: FingerprintResult,
+  b: FingerprintResult,
+): ComparisonReport {
+  const warnings: ComparisonWarning[] = [];
+  if (a.schemaVersion !== b.schemaVersion)
+    warnings.push({
+      code: "schema-mismatch",
+      message: "Observations use different schema versions.",
+    });
+  if (a.sdkVersion !== b.sdkVersion)
+    warnings.push({
+      code: "sdk-mismatch",
+      message:
+        "Observations use different SDK versions; collector recipes may differ.",
+    });
+  const names = (r: FingerprintResult) =>
+    canonicalize(r.signals.map((s) => s.name).sort());
+  if (names(a) !== names(b))
+    warnings.push({
+      code: "collector-mismatch",
+      message: "Observations use different collector sets.",
+    });
+  const signals = compare(a, b),
+    unchanged = signals.filter((s) => s.state === "unchanged").length,
+    changed = signals.filter((s) => s.state === "changed").length,
+    missing = signals.filter((s) => s.state === "missing").length;
+  return {
+    compatible: warnings.length === 0,
+    warnings,
+    signals,
+    unchanged,
+    changed,
+    missing,
+    similarity: signals.length ? unchanged / signals.length : null,
+  };
+}

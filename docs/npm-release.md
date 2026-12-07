@@ -4,7 +4,7 @@ Run from the repository root, with Node 24 and pnpm 10 installed.
 
 ## Release state
 
-Version **0.1.0 is already published**: https://www.npmjs.com/package/@vaske/fingerprint-lab/v/0.1.0. Do not run publish on the current version again. The next prepared release is **0.2.0**, including SDK presets, cancellation, optional collectors and cross-engine validation; it has not yet been published.
+Version **0.1.0 is already published**: https://www.npmjs.com/package/@vaske/fingerprint-lab/v/0.1.0. Do not run publish on the current version again. The next prepared release is **0.3.0**, including comprehensive coverage, signature policies and compatibility warnings; it has not yet been published.
 
 Install the citation validator with `python3 -m pip install cffconvert==2.0.0` (prefer a virtual environment). Keep `CITATION.cff` version aligned with the SDK.
 

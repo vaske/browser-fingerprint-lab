@@ -74,7 +74,7 @@ try {
     "-e",
     `const {FingerprintLab,SDK_VERSION}=require('@vaske/fingerprint-lab'); if(typeof FingerprintLab!=='function'||SDK_VERSION!=='${pack.version}')throw Error('CJS exports');`,
   ]);
-  const consumer = `import {FingerprintLab,type FingerprintResult,type SignalCollector,UnsupportedSignalError} from '@vaske/fingerprint-lab';\nconst custom:SignalCollector={name:'custom',category:'test',collect(){throw new UnsupportedSignalError('unavailable')}};\nconst result:Promise<FingerprintResult>=new FingerprintLab({collectors:[custom],preset:"minimal",timeoutMs:50}).collect({signal:new AbortController().signal});\nvoid result;`;
+  const consumer = `import {FingerprintLab,type FingerprintResult,type SignalCollector,UnsupportedSignalError} from '@vaske/fingerprint-lab';\nconst custom:SignalCollector={name:'custom',category:'test',collect(){throw new UnsupportedSignalError('unavailable')}};\nconst result:Promise<FingerprintResult>=new FingerprintLab({collectors:[custom],preset:"comprehensive",timeoutMs:50}).collect({signal:new AbortController().signal});\nvoid result;`;
   for (const extension of ["mts", "cts"]) {
     const path = join(temporary, `consumer.${extension}`);
     await writeFile(path, consumer);
@@ -148,6 +148,14 @@ try {
           collectors: ["audio", "fonts", "runtime"],
           timeoutMs: 5000,
         }).collect();
+        const comprehensive = await new sdk.FingerprintLab({
+          preset: "comprehensive",
+          timeoutMs: 5000,
+        }).collect();
+        const compatibility = sdk.compareDetailed(a, {
+          ...a,
+          sdkVersion: "0.0.0",
+        });
         const old = HTMLCanvasElement.prototype.getContext;
         HTMLCanvasElement.prototype.getContext = function () {
           return null;
@@ -172,6 +180,12 @@ try {
           valid: sdk.isFingerprint(JSON.parse(JSON.stringify(a))),
           signals: a.signals,
           extended: extended.signals,
+          comprehensive,
+          comprehensiveValid: sdk.isFingerprint(comprehensive),
+          compatibility,
+          filteredSignature: sdk.signature(comprehensive, {
+            include: ["browser", "hardware"],
+          }),
           comparison: sdk.compare(a, b),
           hash: await sdk.digest(sdk.signature(a)),
           unavailable: unavailable.signals,
@@ -191,6 +205,26 @@ try {
         ),
         JSON.stringify(summary.signals),
       );
+      assert.equal(summary.comprehensiveValid, true);
+      assert.equal(summary.comprehensive.signals.length, 24);
+      assert.ok(
+        summary.comprehensive.signals.every((s) =>
+          ["success", "unsupported"].includes(s.status),
+        ),
+        JSON.stringify(
+          summary.comprehensive.signals.filter((s) => s.status === "error"),
+        ),
+      );
+      assert.equal(summary.compatibility.warnings[0].code, "sdk-mismatch");
+      assert.equal(JSON.parse(summary.filteredSignature).length, 2);
+      const storage = summary.comprehensive.signals.find(
+        (s) => s.name === "storage",
+      );
+      assert.equal(storage.value.localStorage.status, "available");
+      const locale = summary.comprehensive.signals.find(
+        (s) => s.name === "locale",
+      );
+      assert.equal(locale.value.dateTimeOptions.timeZone, "UTC");
       assert.equal(summary.extended.length, 3);
       assert.ok(
         summary.extended.every((s) =>
@@ -242,7 +276,7 @@ try {
       });
       assert.equal(unsupported, "unsupported");
       console.log(
-        `${name}: standard + extended collectors, blocked APIs, insecure context, cancellation and no transmission/storage passed.`,
+        `${name}: standard + extended + comprehensive collectors, blocked APIs, insecure context, cancellation and no transmission/storage passed.`,
       );
     } finally {
       await browser.close();
