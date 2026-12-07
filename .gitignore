@@ -1,0 +1,28 @@
+# Dependencies and generated output
+node_modules/
+.pnpm-store/
+dist/
+*.tsbuildinfo
+coverage/
+playwright-report/
+test-results/
+
+# Local research data and exports
+research/datasets/
+*.tgz
+__pycache__/
+*.py[cod]
+
+# Credentials and local configuration
+.env
+.env.*
+!.env.example
+.npmrc
+*.pem
+*.key
+
+# Logs, editors and OS files
+*.log
+.DS_Store
+.idea/
+.vscode/

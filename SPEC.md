@@ -1,0 +1,27 @@
+# Technical specification · v0.1
+
+Build an independent TypeScript SDK, local React inspector and reproducible research pipeline before implementing ingestion infrastructure.
+
+## Data contract
+
+`FingerprintResult` includes `schemaVersion`, `sdkVersion`, `collectedAt`, total `durationMs`, and `signals`. Each signal has a unique `name`, `category`, JSON-compatible `value`, nonnegative `durationMs`, and `success | unsupported | error` status. Failures must not prevent subsequent collectors. Missing optional attributes use null; an unavailable whole API is unsupported. Signal errors carry an explanation, excluded from identity comparisons.
+
+Canonical comparison sorts object keys and collector names using locale-independent UTF-16 ordering, preserves array order, and excludes timing, versions and timestamps. Compare like SDK/schema/configuration versions in research. SHA-256 of canonical values is a convenience, not an identity or anonymity guarantee.
+
+## Product acceptance criteria
+
+- No collection before explicit action, no automatic transmission or local persistence.
+- Configurable collectors; inspect raw values, statuses and timings.
+- Compare two observations, with absent signals distinguished from changed signals.
+- Repeat collection with a predeclared hypothesis and environment label.
+- Import validated JSON, export SDK results and dataset envelopes.
+- Show statistics calculated from observations only, with sample limitations.
+- Controlled runner records engine/configuration metadata and exports local JSON.
+
+## Deferred infrastructure
+
+A future Go API will validate schemas, enforce payload/rate limits and require authorization for research/admin endpoints. PostgreSQL JSONB will store consented observations with experiment metadata and retention controls. Upload, consent, deletion and approved dataset publication require a separate implementation and review; the current UI makes no such requests.
+
+## SDK release contract
+
+The package is `@vaske/fingerprint-lab`, distributed as ESM and CommonJS with format-specific TypeScript resolution. Signal values must be finite JSON data; custom collectors returning nonportable values produce isolated errors. Results snapshot custom values. A configurable 2000 ms asynchronous per-collector deadline bounds hangs; it cannot interrupt synchronous work or cancel underlying tasks. `UnsupportedSignalError` is public for custom collectors. Publication checks use the packed tarball in a separate consumer project.

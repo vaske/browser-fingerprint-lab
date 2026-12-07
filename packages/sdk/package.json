@@ -1,0 +1,57 @@
+{
+  "name": "@vaske/fingerprint-lab",
+  "version": "0.1.0",
+  "type": "module",
+  "main": "./dist/cjs/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/cjs/index.d.ts",
+        "default": "./dist/cjs/index.js"
+      }
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "license": "MIT",
+  "sideEffects": false,
+  "description": "Local-first browser signal collection, comparison and reliability research. No tracking, storage or network dependencies.",
+  "module": "./dist/index.js",
+  "keywords": [
+    "browser",
+    "fingerprint",
+    "privacy",
+    "research",
+    "typescript"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node --import tsx --test tests/*.test.ts",
+    "prepack": "npm run build",
+    "prepublishOnly": "npm test"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.0",
+    "tsx": "^4.20.0",
+    "@types/node": "^24.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/vaske/browser-fingerprint-lab.git",
+    "directory": "packages/sdk"
+  },
+  "homepage": "https://github.com/vaske/browser-fingerprint-lab/tree/main/packages/sdk#readme",
+  "bugs": {
+    "url": "https://github.com/vaske/browser-fingerprint-lab/issues"
+  }
+}
